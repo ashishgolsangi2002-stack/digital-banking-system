@@ -50,7 +50,7 @@ public class TransactionController {
 		}
 	
 	//OTP verification Endpoint
-	@PostMapping("/{transactionId")
+	@PostMapping("/{transactionId}/verify")
 	public ResponseEntity<TransactionResponse> verifyOTP(
 			@PathVariable String transactionId,
 			@RequestParam String otp){
