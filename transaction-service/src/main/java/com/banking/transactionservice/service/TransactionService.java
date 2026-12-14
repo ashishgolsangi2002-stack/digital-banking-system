@@ -1,6 +1,8 @@
 package com.banking.transactionservice.service;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.apache.kafka.common.Uuid;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -79,6 +81,25 @@ public class TransactionService {
 		return mapToResponse(savedTransaction);
 	}
 	
+	public TransactionResponse getTransaction(String transactionId ) {
+		return mapToResponse(transactionRepository
+				.findById(transactionId)
+				.orElseThrow()
+				.orElseThrow(() -> new RuntimeException(
+						"Transaction not found:" +transactionId
+				)));
+				
+	}
+	
+	//History of transaction for a particular account number
+	public List<TransactionResponse> getTransactionHistory(String accountNumber){
+		
+		return transactionRepository.findBySenderAccountNumberOrderByCreatedAtDesc( accountNumber)
+				.stream()
+				.map(this::mapToResponse)
+				.collect(Collectors.toList());
+	}
+	
 	private TransactionResponse mapToResponse(Transaction transaction) {
 		TransactionResponse response= new TransactionResponse();
 		response.setId(transaction.getId());
@@ -95,5 +116,5 @@ public class TransactionService {
 		
 		return response;
 	}
-	
+	//User inititated a transaction and user published an event
 }

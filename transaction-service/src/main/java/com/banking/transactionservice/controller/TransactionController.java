@@ -57,9 +57,11 @@ public class TransactionController {
 			@RequestParam String otp){
 		log.info("OTP Verification request-transaction:{}, transactionId");
 		
+		
 		return ResponseEntity.ok(
 		transactionService.verifyOTP(transactionId, otp));		
 				);
+				
 	}
 	
 }
