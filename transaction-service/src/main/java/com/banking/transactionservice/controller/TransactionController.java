@@ -64,4 +64,7 @@ public class TransactionController {
 				
 	}
 	
+	//User intitated transactiona nd that event is published to kafka flow will go to fraud detection service.
+	//Fraud detection service will start checking for any suspicious activity.
+	
 }
