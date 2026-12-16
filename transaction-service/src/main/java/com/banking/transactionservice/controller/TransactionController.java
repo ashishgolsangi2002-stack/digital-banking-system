@@ -60,7 +60,6 @@ public class TransactionController {
 		
 		return ResponseEntity.ok(
 		transactionService.verifyOTP(transactionId, otp));		
-				);
 				
 	}
 	

@@ -1,7 +1,11 @@
 package com.banking.transactionservice.service;
 
+import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Service;
 
@@ -21,12 +25,16 @@ public class TransactionEventConsumer {
 	private final RedisTemplate<String, String> redisTemplate;
 	private static final long OTP_EXPIRY_MINUTES=5;
 	
+	private final KafkaTemplate<String, Object> kafkaTemplate;
+	private static final String TRANSACTION_OTP_GENERATED_TOPIC="transaction.otp.generated";
+	
 	/*
 	 * Consume verification.required
 	 * GenerateOTP and ask users to verify
 	 * @Param payload
 	 */
 	
+	@KafkaListener(topics="verification.required")
 	public void consumerVerificationRequired(
 		@Payload Map<String, Object> payload) {
 		
@@ -65,10 +73,26 @@ public class TransactionEventConsumer {
 			
 			log.info("OTP generated for transaction:{} expires in {} min",
 					transactionId, OTP_EXPIRY_MINUTES);
+			
+			//Notify User
+			//Once my bank system generates OTP,
+			//User gets OPT via SMS or Email.
+			//Publish an event transaction.otp.generated
+			//That event will consumes by notification service and send OTP to user via SMS or Email.
+			
+			Map<String, Object> otpEvent= new HashMap<>();
+			otpEvent.put("transactionId", transactionId);
+			otpEvent.put("accountNumber", accountNumber);
+			otpEvent.put("reason", reason);
+			otpEvent.put("otp", otp);
+			otpEvent.put("amount", payload.get("amount"));
+			
+			kafkaTemplate.send(TRANSACTION_OTP_GENERATED_TOPIC, transactionId, otpEvent);
+			
 	}
 	 
 		catch(Exception e) {
-			
+			log.error("Error handling verification required:{}",e.getMessage());
 		}
 }
 }
