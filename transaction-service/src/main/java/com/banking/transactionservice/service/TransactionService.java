@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.apache.kafka.common.Uuid;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +30,7 @@ public class TransactionService {
 	private final AccountServiceClient accountServiceClient;
 	
 	private final KafkaTemplate<String, Object> kafkaTemplate;
+	private final RedisTemplate<String, String> redisTemplate;
 	
 	private static final String TRANSACTION_INITIATED_TOPIC="transaction.initiated";
 	private static final String TRANSACTION_COMPLETED_TOPIC="transaction.completed";
@@ -109,7 +111,36 @@ public class TransactionService {
 				));
 		
 		String otpKey= "Verification:otp"+ transactionID;
+		String storedOtp= redisTemplate.opsForValue().get(otpKey);
+		
+		if(storedOtp==null) {
+			//OTP expired
+			log.warn("OTP expired for transaction:{}", transactionID);
+			compensateTransaction(transaction , "OTP expired- transaction cancelled and amount refunded");
+			return mapToResponse(transaction);	
+		}
+		
+		if(!storedOtp.equals(otp)) {
+			log.warn("Wrong OTP- blocking account and refunding:{}", transactionID);
+			redisTemplate.delete(otpKey);
+			blockAccountAndCompensate(transaction, "Wrong OTP entered- transaction cancelled" +
+			"account blocked for security");
+			
+			return mapToResponse(transaction);;
+		}
+		
+		//OTP correct- complete transaction
+		log.info("OTP verified- completing transaction:{}", transactionID);
+		redisTemplate.delete(otpKey);
+		completeTransaction(transaction);
+		return mapToResponse(transaction);
+		
 	}
+	
+	private void compensateTransaction(Transaction transaction, String reason) {
+		log.warn("SAGA COMPENSATION - refunding")
+	}
+	
 	
 	private TransactionResponse mapToResponse(Transaction transaction) {
 		TransactionResponse response= new TransactionResponse();
