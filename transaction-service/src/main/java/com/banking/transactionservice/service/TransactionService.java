@@ -100,6 +100,17 @@ public class TransactionService {
 				.collect(Collectors.toList());
 	}
 	
+	public TransactionResponse verifyOTP(String transactionID, String otp) {
+		log.info("OTP verification for the transaction:{}", transactionID);
+		
+		Transaction transaction = transactionRepository.findById(transactionID)
+				.orElseThrow(() -> new RuntimeException(
+						"Transaction not found:" + transactionID
+				));
+		
+		String otpKey= "Verification:otp"+ transactionID;
+	}
+	
 	private TransactionResponse mapToResponse(Transaction transaction) {
 		TransactionResponse response= new TransactionResponse();
 		response.setId(transaction.getId());
